@@ -1,0 +1,195 @@
+{
+  "uid": "ffnib92dilkaof",
+  "title": "JVM (Micrometer)",
+  "tags": ["spring-boot", "micrometer", "jvm", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "label": "Instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(up{job=\"spring-boot-apps\"}, instance)",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "enable": true,
+        "expr": "resets(process_uptime_seconds{job=\"spring-boot-apps\", instance=~\"$instance\"}[5m]) > 0",
+        "iconColor": "rgba(255, 96, 96, 1)",
+        "name": "Restart Detection",
+        "titleFormat": "JVM restart",
+        "textFormat": "process uptime reset"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service Up",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "auto", "colorMode": "background", "graphMode": "none", "justifyMode": "auto"},
+      "targets": [{"refId": "A", "expr": "up{job=\"spring-boot-apps\", instance=~\"$instance\"}", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 2,
+      "title": "Process CPU Usage",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 50}, {"color": "red", "value": 80}]}}, "overrides": []},
+      "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "auto", "colorMode": "value", "graphMode": "area", "justifyMode": "auto"},
+      "targets": [{"refId": "A", "expr": "process_cpu_usage{job=\"spring-boot-apps\", instance=~\"$instance\"} * 100", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 3,
+      "title": "Heap Usage",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 70}, {"color": "red", "value": 85}]}}, "overrides": []},
+      "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "auto", "colorMode": "value", "graphMode": "area", "justifyMode": "auto"},
+      "targets": [{"refId": "A", "expr": "100 * sum by (instance) (jvm_memory_used_bytes{job=\"spring-boot-apps\", instance=~\"$instance\", area=\"heap\"}) / sum by (instance) (jvm_memory_max_bytes{job=\"spring-boot-apps\", instance=~\"$instance\", area=\"heap\"})", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 4,
+      "title": "Live Threads",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 100}, {"color": "red", "value": 200}]}}, "overrides": []},
+      "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "auto", "colorMode": "value", "graphMode": "area", "justifyMode": "auto"},
+      "targets": [{"refId": "A", "expr": "jvm_threads_live_threads{job=\"spring-boot-apps\", instance=~\"$instance\"}", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 5,
+      "title": "HTTP Request Rate",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "fieldConfig": {"defaults": {"unit": "reqps", "decimals": 2}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "sum by (instance, uri, status) (rate(http_server_requests_seconds_count{job=\"spring-boot-apps\", instance=~\"$instance\", uri!=\"/actuator/prometheus\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{status}} {{uri}}"}]
+    },
+    {
+      "id": 6,
+      "title": "HTTP 5xx Rate",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "fieldConfig": {"defaults": {"unit": "reqps", "decimals": 3, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.01}]}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "sum by (instance, uri, status) (rate(http_server_requests_seconds_count{job=\"spring-boot-apps\", instance=~\"$instance\", status=~\"5..\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{status}} {{uri}}"}]
+    },
+    {
+      "id": 7,
+      "title": "HTTP Average Latency",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 3}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "sum by (instance, uri) (rate(http_server_requests_seconds_sum{job=\"spring-boot-apps\", instance=~\"$instance\", uri!=\"/actuator/prometheus\"}[$__rate_interval])) / sum by (instance, uri) (rate(http_server_requests_seconds_count{job=\"spring-boot-apps\", instance=~\"$instance\", uri!=\"/actuator/prometheus\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{uri}}"}]
+    },
+    {
+      "id": 8,
+      "title": "JVM Memory Used",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "fieldConfig": {"defaults": {"unit": "bytes", "decimals": 1}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "sum by (instance, area) (jvm_memory_used_bytes{job=\"spring-boot-apps\", instance=~\"$instance\"})", "legendFormat": "{{instance}} {{area}}"}]
+    },
+    {
+      "id": 9,
+      "title": "GC Pause Time",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 4}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "sum by (instance, gc) (rate(jvm_gc_pause_seconds_sum{job=\"spring-boot-apps\", instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{gc}}"}]
+    },
+    {
+      "id": 10,
+      "title": "GC Count",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+      "fieldConfig": {"defaults": {"unit": "ops", "decimals": 3}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "sum by (instance, gc) (rate(jvm_gc_pause_seconds_count{job=\"spring-boot-apps\", instance=~\"$instance\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{gc}}"}]
+    },
+    {
+      "id": 11,
+      "title": "Thread States",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "jvm_threads_states_threads{job=\"spring-boot-apps\", instance=~\"$instance\"}", "legendFormat": "{{instance}} {{state}}"}]
+    },
+    {
+      "id": 12,
+      "title": "Process Uptime",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 0}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}},
+      "targets": [{"refId": "A", "expr": "process_uptime_seconds{job=\"spring-boot-apps\", instance=~\"$instance\"}", "legendFormat": "{{instance}}"}]
+    }
+  ]
+}

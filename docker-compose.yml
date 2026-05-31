@@ -1,0 +1,120 @@
+services:
+  app-1:
+    build:
+      context: .
+      args:
+        APP_MODULE: app-1
+    container_name: app-1
+    environment:
+      SERVER_PORT: 8080
+      APP_DOWNSTREAM_BASE_URL: http://app-2:8080
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: http://otel-collector:4318/v1/traces
+    ports:
+      - "18081:8080"
+    depends_on:
+      - app-2
+      - otel-collector
+    labels:
+      logging: "promtail"
+      service: "app-1"
+
+  app-2:
+    build:
+      context: .
+      args:
+        APP_MODULE: app-2
+    container_name: app-2
+    environment:
+      SERVER_PORT: 8080
+      APP_DOWNSTREAM_BASE_URL: http://app-3:8080
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: http://otel-collector:4318/v1/traces
+    ports:
+      - "18082:8080"
+    depends_on:
+      - app-3
+      - otel-collector
+    labels:
+      logging: "promtail"
+      service: "app-2"
+
+  app-3:
+    build:
+      context: .
+      args:
+        APP_MODULE: app-3
+    container_name: app-3
+    environment:
+      SERVER_PORT: 8080
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: http://otel-collector:4318/v1/traces
+    ports:
+      - "18083:8080"
+    depends_on:
+      - otel-collector
+    labels:
+      logging: "promtail"
+      service: "app-3"
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - loki
+      - prometheus
+      - tempo
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: loki
+    command: -config.file=/etc/loki/loki-config.yml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+
+  promtail:
+    image: grafana/promtail:3.2.1
+    container_name: promtail
+    command: -config.file=/etc/promtail/promtail-config.yml
+    volumes:
+      - ./observability/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
+    command: --config.file=/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: tempo
+    command: -config.file=/etc/tempo/tempo.yml
+    ports:
+      - "3200:3200"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.112.0
+    container_name: otel-collector
+    command: ["--config=/etc/otel-collector.yml"]
+    volumes:
+      - ./observability/otel-collector/otel-collector.yml:/etc/otel-collector.yml:ro
+    depends_on:
+      - tempo
+

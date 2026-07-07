@@ -4,7 +4,10 @@ Spring Boot 앱은 Micrometer Tracing과 OpenTelemetry exporter를 사용해 tra
 
 ```text
 App 1/2/3 -> OpenTelemetry Collector -> Tempo -> Grafana
+spring-cloud-gateway-sample gateway -> OpenTelemetry Collector -> Tempo -> Grafana
 ```
+
+gateway trace export endpoint는 `http://otel-collector:4318/v1/traces`입니다. gateway 컨테이너가 `observability-net`에 연결되어 있으면 `otel-collector` 이름으로 이 프로젝트의 collector에 접근할 수 있습니다.
 
 ## 확인 방법
 
@@ -20,6 +23,14 @@ App 1/2/3 -> OpenTelemetry Collector -> Tempo -> Grafana
 {service=~"app-1|app-2|app-3", level=~"INFO|ERROR"}
 | json
 | xTraceId="order-verify-0001"
+| line_format "[{{.serviceName}}] | traceId={{.traceId}} | spanId={{.spanId}} | {{.message}}"
+```
+
+gateway traceId 확인:
+
+```logql
+{service="scg-gateway"}
+| json
 | line_format "[{{.serviceName}}] | traceId={{.traceId}} | spanId={{.spanId}} | {{.message}}"
 ```
 

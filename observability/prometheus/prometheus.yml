@@ -10,3 +10,8 @@ scrape_configs:
           - app-2:8080
           - app-3:8080
 
+  - job_name: scg-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - scg-gateway:8080

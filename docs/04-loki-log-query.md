@@ -15,7 +15,7 @@ Dashboards -> Observability -> Trace Log Search
 변수:
 
 - `X-Trace-Id`: 조회할 업무 correlation id
-- `Service`: `All`, `app-1`, `app-2`, `app-3`
+- `Service`: `All`, `app-1`, `app-2`, `app-3`, `scg-gateway`
 - `Level`: `All`, `INFO`, `WARN`, `ERROR`, `DEBUG`
 
 Dashboard 패널 쿼리:
@@ -54,6 +54,14 @@ Dashboard 패널 쿼리:
 | json
 | xTraceId="order-verify-0001"
 | line_format "[{{.serviceName}}] | [{{.level}}] | {{.message}}"
+```
+
+spring-cloud-gateway-sample gateway 로그:
+
+```logql
+{service="scg-gateway"}
+| json
+| line_format "[{{.serviceName}}] | [{{.level}}] | traceId={{.traceId}} | {{.message}}"
 ```
 
 ## Label 설계 주의

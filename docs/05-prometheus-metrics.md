@@ -8,6 +8,14 @@
 
 Prometheus 설정은 `observability/prometheus/prometheus.yml`에 있습니다.
 
+spring-cloud-gateway-sample gateway는 공유 Docker network `observability-net`에서 다음 target으로 scrape합니다.
+
+```text
+job: scg-gateway
+target: scg-gateway:8080
+metrics_path: /actuator/prometheus
+```
+
 ## Micrometer와 Actuator
 
 Spring Boot Actuator는 내부적으로 Micrometer 기반 metric을 제공합니다. 이 프로젝트는 `micrometer-registry-prometheus`를 추가해 Prometheus가 scrape할 수 있는 형식으로 metric을 노출합니다.
@@ -31,7 +39,7 @@ Dashboards -> Observability -> JVM (Micrometer)
 
 Dashboard 변수:
 
-- `Instance`: `All`, `app-1:8080`, `app-2:8080`, `app-3:8080`
+- `Instance`: `All`, `app-1:8080`, `app-2:8080`, `app-3:8080`, `scg-gateway:8080`
 
 Dashboard 패널:
 
@@ -55,6 +63,20 @@ HTTP 요청 수:
 ```promql
 sum by (instance, uri, status) (
   rate(http_server_requests_seconds_count{job="spring-boot-apps", uri!="/actuator/prometheus"}[1m])
+)
+```
+
+gateway scrape 상태:
+
+```promql
+up{job="scg-gateway", instance="scg-gateway:8080"}
+```
+
+gateway HTTP 요청 수:
+
+```promql
+sum by (instance, uri, status) (
+  rate(http_server_requests_seconds_count{job="scg-gateway", uri!="/actuator/prometheus"}[1m])
 )
 ```
 
